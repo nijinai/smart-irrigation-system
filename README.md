@@ -1,172 +1,125 @@
-# 🌱 Smart Wireless AI Irrigation System
+# 🌱 Smart Wireless Automated Irrigation System
 
-An intelligent, automated irrigation system built on the **Raspberry Pi Pico W** that monitors soil moisture and environmental conditions in real time, and automatically controls a water pump via relay — all accessible through a **live web dashboard** over WiFi.
+A low-cost irrigation controller built on the **Raspberry Pi Pico W**. It reads two capacitive soil-moisture sensors, checks the **rain forecast over WiFi**, and switches a relay-driven water pump only when the soil is dry and rain is unlikely.
 
-> 🏆 \*\*Best Design Award\*\* — SAEINDIA Southern Section National Level Competition on Embedded Systems, 2025
+> 🏆 **Best Design Award** — SAEINDIA Southern Section National Level Competition on Embedded Systems, 2025 (Christ College of Engineering)
 
-\---
+**Team Innovis:** Nijin Sreeni, Thejas Wilson, Sukritha Krishna, V K Adithyan, Veena Balachandran
 
-## 📸 Demo
+![Controller box](images/controller-box.jpg)
 
-<!-- Add your project photos here -->
+---
 
-> \_Photos and demo screenshots in the `/images` folder\_
+## ✨ Features
 
-\---
+- 💧 **Soil-aware pumping** — two capacitive sensors on ADC0/ADC1, averaged to reduce noise
+- 🌧️ **Weather-aware** — fetches today's chance of rain from WeatherAPI and skips watering when rain is likely (> 60 %)
+- 🔢 **Keypad + LCD interface** — pick a mode from a 4×4 keypad, read status on a 16×2 I2C LCD
+- 🕹️ **Manual override** — turn the pump on or off by hand
+- 🔁 **WiFi reconnect** from the menu without rebooting
+- 🧱 **Printable enclosure** — STL files for the 3D-printed parts
 
-## 🔧 Features
+## 🎛️ Modes (keypad)
 
-* 📡 **Real-time monitoring** of soil moisture, temperature, and humidity
-* 💧 **Automatic pump control** via relay based on sensor thresholds
-* 🌐 **Web dashboard** accessible from any browser on the same WiFi network
-* ⚡ **Low power** embedded design using Raspberry Pi Pico W
-* 🔄 **Continuous polling** with configurable irrigation thresholds
+| Key | Mode | What it does |
+|---|---|---|
+| `1` | Soil mode | Pump follows the soil reading continuously until `#` is pressed |
+| `2` | Rain mode | Shows today's rain probability vs. the threshold |
+| `3` | Smart mode | Irrigates once **only if** soil is dry **and** rain chance < 60 % |
+| `4` / `5` | Manual | Pump ON / OFF |
+| `6` | Reconnect | Reconnects WiFi |
+| `#` | Back | Returns to the menu |
 
-\---
+## 🧠 How it works
 
-## 🛠️ Hardware Components
+```
+ Capacitive soil sensors ×2 ─┐
+                             ├─► Raspberry Pi Pico W ──► Relay ──► Water pump
+ WeatherAPI (via WiFi) ──────┤          │
+ 4×4 keypad ─────────────────┘          └──► 16×2 I2C LCD
+```
 
-|Component|Purpose|
-|-|-|
-|Raspberry Pi Pico W|Main microcontroller + WiFi|
-|Soil Moisture Sensor|Detects soil water level|
-|DHT11 |Measures temperature \& humidity|
-|Relay Module|Controls water pump ON/OFF|
-|Water Pump (12V)|Pumps water to irrigation lines|
-|Jumper Wires + Breadboard|Prototyping connections|
-|Power Supply|Powers the system|
+Smart mode (`3`): `average(soil1, soil2) ≥ 50000` (dry) **and** `rain probability < 60 %` → pump runs for `PUMP_RUNTIME` seconds, then stops.
+For these capacitive sensors a **higher raw ADC value means drier soil**; tune `MOISTURE_THRESHOLD` after calibrating in your own soil.
 
-\---
+## 🔧 Hardware
 
-## 📁 Repository Structure
+See [`docs/components.md`](docs/components.md) for the full list and pin map.
+
+| Component | Purpose |
+|---|---|
+| Raspberry Pi Pico W | Controller + WiFi |
+| 2 × capacitive soil moisture sensor | Soil moisture |
+| 5 V relay module (active-LOW) + water pump | Irrigation |
+| 16×2 LCD with I2C backpack | Status display |
+| 4×4 matrix keypad | User input |
+
+Wiring: [`hardware/circuit-diagram.jpg`](hardware/circuit-diagram.jpg)
+
+![Circuit diagram](hardware/circuit-diagram.jpg)
+
+## 🚀 Getting started
+
+1. Flash **MicroPython** on the Pico W and open it in **Thonny**.
+2. Copy `src/code.py` to the Pico as `main.py`.
+3. Add the two helper drivers it imports — `i2c_lcd.py` (I2C LCD) and `keypad.py` (matrix keypad). They are **not** in this repo.
+4. Edit the settings at the top of the file:
+
+```python
+SSID = "your-wifi-name"
+PASSWORD = "your-wifi-password"
+API_KEY = "your-weatherapi-key"     # free key from weatherapi.com
+LAT, LON = "10.3333", "76.2333"     # your location
+MOISTURE_THRESHOLD = 50000          # raw ADC value (0–65535) — calibrate!
+```
+
+> ⚠️ Never commit your real WiFi password or API key. Keep them in a local copy of the file.
+
+5. Wire it up as in the circuit diagram and power on.
+
+## 📁 Repository structure
 
 ```
 smart-irrigation-system/
 ├── src/
-│   ├── main.py              # Main program entry point
-│   ├── sensors.py           # Soil moisture \& DHT sensor reads
-│   ├── relay.py             # Relay/pump control logic
-│   └── web\_server.py        # WiFi web dashboard server
+│   ├── code.py                  # Final program (MicroPython)
+│   └── previous/                # Earlier development steps
+│       ├── soil_and_pump_basic.py
+│       ├── soil_sensors_3ch.py
+│       └── gsm_test.py          # GSM (UART) SMS prototype
 ├── hardware/
-│   └── circuit\_diagram.png  # Wiring schematic
-├── images/
-│   ├── project\_photo.jpg    # Physical build photos
-│   └── dashboard\_screenshot.png
+│   ├── circuit-diagram.jpg
+│   └── 3d-designs/              # STL files for the enclosure
 ├── docs/
-│   └── components.md        # Sensor datasheets \& references
-├── config.py                # WiFi credentials \& thresholds
+│   ├── Poster.pdf               # Competition poster
+│   └── components.md            # Parts list and pin map
+├── images/                      # Build and demo photos
+├── LICENSE
 └── README.md
 ```
 
-\---
+## 📸 Gallery
 
-## ⚙️ How It Works
+| | |
+|---|---|
+| ![Working setup](images/working-setup.jpg) | ![Plant tray test](images/working-setup-plant-tray.jpg) |
+| ![Daylight test](images/working-setup-daylight.jpg) | ![Controller front](images/controller-box-front.jpg) |
 
-```
-Sensors (Soil Moisture + DHT11/22)
-        │
-        ▼
-Raspberry Pi Pico W
-  ├── Reads sensor values every N seconds
-  ├── Compares against set thresholds
-  ├── Triggers relay ON/OFF to control pump
-  └── Hosts a web server over WiFi
-        │
-        ▼
-Web Dashboard (any browser)
-  └── Displays live sensor readings + pump status
-```
+## 🔭 Future work
 
-1. The Pico W reads soil moisture and DHT sensor values continuously
-2. If soil moisture drops below the threshold → relay activates → pump turns ON
-3. Once moisture is sufficient → pump turns OFF automatically
-4. All readings and pump status are displayed live on the web dashboard
-
-\---
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-* [Thonny IDE](https://thonny.org/) 
-* MicroPython firmware flashed on Raspberry Pi Pico W
-* Components listed above
-
-### Installation
-
-1. **Clone this repository**
-
-```bash
-   git clone https://github.com/nijinai/smart-irrigation-system.git
-   cd smart-irrigation-system
-   ```
-
-2. **Configure WiFi and thresholds** in `config.py`
-
-```python
-   WIFI\_SSID     = "your\_wifi\_name"
-   WIFI\_PASSWORD = "your\_wifi\_password"
-
-   MOISTURE\_THRESHOLD = 40   # % below which pump activates
-   PUMP\_ON\_DURATION   = 10   # seconds pump stays ON per cycle
-   ```
-
-3. **Upload all files to Pico W** using Thonny IDE
-
-   * Connect Pico W via USB
-   * Open Thonny → select MicroPython (Raspberry Pi Pico) as interpreter
-   * Upload all files from `src/` and `config.py` to the root of the Pico
-4. **Wire the hardware** as per `hardware/circuit\_diagram.png`
-5. **Power on** — the Pico W will connect to WiFi and display its IP address on boot. Open that IP in any browser on the same network to access the dashboard.
-
-\---
-
-## 📊 Web Dashboard
-
-The built-in web server serves a live dashboard showing:
-
-* 🌱 Soil Moisture (%)
-* 🌡️ Temperature (°C)
-* 💧 Humidity (%)
-* ⚡ Pump Status (ON / OFF)
-
-Access it at: `http://<pico-ip-address>/` from any device on the same WiFi.
-
-\---
-
-## 📐 Circuit Diagram
-
-!\[Circuit Diagram](hardware/circuit\_diagram.png)
-
-> Full wiring schematic available in the `/hardware` folder.
-
-\---
-
-## 🧠 Tech Stack
-
-|Layer|Technology|
-|-|-|
-|Microcontroller|Raspberry Pi Pico W|
-|Language|MicroPython|
-|Sensing|ADC (soil moisture), DHT library|
-|Connectivity|WiFi (built-in CYW43439)|
-|Web Server|MicroPython `socket` library|
-|Pump Control|GPIO → Relay module|
-
-\---
+- Temperature and nutrient (NPK) sensing for crop-specific irrigation
+- GSM alerts and remote monitoring in the main program
+- Hysteresis (separate start/stop thresholds) to avoid rapid relay switching
+- Cloud logging / web dashboard
 
 ## 👨‍💻 Author
 
-**Nijin Sreeni**
-B.Tech Electronics \& Communication Engineering, Christ College of Engineering (KTU)
+**Nijin Sreeni** — B.Tech Electronics & Communication Engineering, Christ College of Engineering (KTU)
 
-* 🌐 Portfolio: [nijinai.github.io](https://nijinai.github.io/nijinsreeni.github.io/)
-* 💼 LinkedIn: [linkedin.com/in/nijin-sreeni](https://www.linkedin.com/in/nijin-sreeni)
-* 🐙 GitHub: [github.com/nijinai](https://github.com/nijinai)
-
-\---
+- 🌐 Portfolio: [nijinai.github.io/nijinsreeni.github.io](https://nijinai.github.io/nijinsreeni.github.io/)
+- 💼 LinkedIn: [linkedin.com/in/nijinsreeni](https://www.linkedin.com/in/nijinsreeni)
+- 🐙 GitHub: [github.com/nijinai](https://github.com/nijinai)
 
 ## 📄 License
 
-This project is open source under the [MIT License](LICENSE).
-
+Released under the [MIT License](LICENSE).
